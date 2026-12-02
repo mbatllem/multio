@@ -20,6 +20,7 @@
 
 #include "multio/action/statistics-mtg2/operations/Accumulate.h"
 #include "multio/action/statistics-mtg2/operations/Average.h"
+#include "multio/action/statistics-mtg2/operations/CircularAverage.h"
 #include "multio/action/statistics-mtg2/operations/Difference.h"
 #include "multio/action/statistics-mtg2/operations/InverseDifference.h"
 #include "multio/action/statistics-mtg2/operations/Instant.h"
@@ -38,6 +39,9 @@ std::unique_ptr<Operation> make_operation(const std::string& opname, long sz, st
     }
     if (opname == "average") {
         return std::make_unique<Average<Precision>>(opname, sz, win, cfg);
+    }
+    if (opname == "circularaverage") {
+        return std::make_unique<CircularAverage<Precision>>(opname, sz, win, cfg);
     }
     if (opname == "difference") {
         return std::make_unique<Difference<Precision>>(opname, sz, win, cfg);
@@ -78,6 +82,10 @@ std::unique_ptr<Operation> load_operation(const std::string& opname, std::shared
     if (opname == "average") {
         found = true;
         ret = std::make_unique<Average<Precision>>(opname, win, IOmanager, opt);
+    }
+    if (opname == "circularaverage") {
+        found = true;
+        ret = std::make_unique<CircularAverage<Precision>>(opname, win, IOmanager, opt);
     }
     if (opname == "difference") {
         found = true;

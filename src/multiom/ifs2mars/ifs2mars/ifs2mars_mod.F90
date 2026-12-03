@@ -2524,6 +2524,7 @@ PP_THREAD_SAFE FUNCTION WAM2MARS_SET_DATETIME( IFS_MSG, IFS_PAR, MSG, PAR, HOOKS
   USE :: DATETIME_UTILS_MOD,  ONLY: PACK_HHMMSS
   USE :: DATETIME_UTILS_MOD,  ONLY: DATE_SUB_DAYS
   USE :: DATETIME_UTILS_MOD,  ONLY: HOURS2SECONDS
+  USE :: ENUMERATORS_MOD,     ONLY: STREAM_CLTE_E
 
   ! Symbols imported by the preprocessor for debugging purposes
   PP_DEBUG_USE_VARS
@@ -2669,7 +2670,13 @@ IMPLICIT NONE
   PP_TRYCALL(ERRFLAG_UNABLE_TO_CHECK_TYPE) IFS2MARS_IS_ANALYSIS( IFS_MSG, IFS_PAR, IS_ANALYSIS, HOOKS )
 
   ! If it is analysis DATE/TIME/STEP should be set to the analysis time
-  IF ( IFS_PAR%SIM_%CTYPE .EQ. 'an' ) THEN
+  ! Climate DT (stream clte) forecasts: stamp the message with its valid date/time and
+  ! step 0, exactly like ATM2MARS_SET_DATETIME does. Otherwise wave messages keep the
+  ! run start date plus a step in hours, and statistics-mtg2 (which computes the current
+  ! time as date + step * timeIncrementInSeconds, the model TSTEP) runs 3600/TSTEP times
+  ! too slowly whenever TSTEP /= 3600 s (e.g. 16x at tco2559), so monthly wave means
+  ! never close and get mis-dated.
+  IF ( IFS_PAR%SIM_%CTYPE .EQ. 'an' .OR. (IFS_PAR%SIM_%CTYPE .EQ. 'fc' .AND. MSG%STREAM .EQ. STREAM_CLTE_E) ) THEN
     PP_TRYCALL(ERRFLAG_UNABLE_TO_SET_ANALYSIS) IFS2MARS_SET_ANALYSIS_TIME( &
 &     DATE, TIME, STEP, TIMESTEP_IN_SECONDS, MSG, PAR, HOOKS )
   ELSE

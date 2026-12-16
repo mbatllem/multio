@@ -76,7 +76,10 @@ OperationWindow make_window(const std::unique_ptr<PeriodUpdater>& periodUpdater,
     // like any other. Cold starts (initial condition at the boundary) and mid-period starts are unchanged.
     if (cfg.options().initialConditionPresent() && cfg.timespan().value_or(0) == 0) {
         const auto gap = static_cast<std::int64_t>(creationPoint - startPoint);
-        if (gap > 0 && gap <= cfg.timeIncrementInSeconds()) {
+        // timeIncrementInSeconds is the model time step (e.g. 1800 s at Tco399), not the output step: allow
+        // up to one hour, the output frequency of the fields that reach these statistics.
+        const std::int64_t maxGap = std::max<std::int64_t>(cfg.timeIncrementInSeconds(), 3600);
+        if (gap > 0 && gap <= maxGap) {
             creationPoint = startPoint;
         }
     }

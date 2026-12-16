@@ -25,6 +25,7 @@ list( APPEND _statistics_sources
     operations/OperationWithDeaccumulatedData.h
     operations/Accumulate.h
     operations/Average.h
+    operations/CircularAverage.h
     operations/Difference.h
     operations/InverseDifference.h
     operations/Instant.h

@@ -69,6 +69,20 @@ OperationWindow make_window(const std::unique_ptr<PeriodUpdater>& periodUpdater,
     eckit::DateTime epochPoint{cfg.epoch()};
     eckit::DateTime startPoint{periodUpdater->computeWinStartTime(epoch + deltaStart)};
     eckit::DateTime creationPoint{periodUpdater->computeWinCreationTime(epoch + deltaStart)};
+    // After a restart the solver does not send the initial condition, so the first instantaneous field
+    // arrives one time increment after the period boundary (e.g. 01 UTC). Without this, the window would be
+    // labelled from that field (time 0100, step 0-23) and the field itself skipped as if it were the initial
+    // condition. Start the window at the boundary instead, so the field is counted and the window is labelled
+    // like any other. Cold starts (initial condition at the boundary) and mid-period starts are unchanged.
+    if (cfg.options().initialConditionPresent() && cfg.timespan().value_or(0) == 0) {
+        const auto gap = static_cast<std::int64_t>(creationPoint - startPoint);
+        // timeIncrementInSeconds is the model time step (e.g. 1800 s at Tco399), not the output step: allow
+        // up to one hour, the output frequency of the fields that reach these statistics.
+        const std::int64_t maxGap = std::max<std::int64_t>(cfg.timeIncrementInSeconds(), 3600);
+        if (gap > 0 && gap <= maxGap) {
+            creationPoint = startPoint;
+        }
+    }
     eckit::DateTime endPoint{periodUpdater->computeWinEndTime(startPoint)};
     return OperationWindow{epochPoint, startPoint, creationPoint, endPoint, cfg.timeIncrementInSeconds(), cfg.options().windowType()};
 };
